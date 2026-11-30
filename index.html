@@ -31,6 +31,7 @@
   .inp:focus-within { border-color: var(--acc); box-shadow: 0 0 0 3px #1d5fd122; }
   .inp input { flex:1; border:0; outline:0; background:transparent; padding:11px 12px; font-size:1.05rem; width:100%; min-width:0; }
   .inp span { padding: 0 12px; color: var(--mute); }
+  .inp select { border:0; outline:0; background:transparent; color:var(--mute); font-size:1rem; padding:11px 8px 11px 4px; font-family:inherit; cursor:pointer; }
   .big { text-align:center; padding: 6px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
   .big small { color: var(--mute); display:block; margin-bottom: 4px; }
   .big strong { font-size: 2rem; color: var(--acc); }
@@ -69,7 +70,7 @@
     </div>
     <div class="field">
       <label for="anni">Durata</label>
-      <div class="inp"><input id="anni" type="number" inputmode="decimal" step="0.5" min="0.5" value="5"><span>anni</span></div>
+      <div class="inp"><input id="anni" type="number" inputmode="decimal" step="0.5" min="0.5" value="5"><select id="unita" aria-label="Unità di durata"><option value="anni">anni</option><option value="mesi">mesi</option></select></div>
     </div>
   </div>
 
@@ -130,12 +131,14 @@ function risultato(titolo, valoreBig, netto, totale, n, extraRighe = '') {
 
 function calcola() {
   const rata = parseFloat($('rata').value);
-  const anni = parseFloat($('anni').value);
+  const durata = parseFloat($('anni').value);
+  const inMesi = $('unita').value === 'mesi';
   const out = $('out');
   const errore = msg => { out.innerHTML = `<div class="err">${msg}</div>`; };
 
-  if (!(rata > 0) || !(anni > 0)) return errore('Inserisci rata e durata validi (&gt; 0).');
-  const n = Math.round(anni * 12);
+  if (!(rata > 0) || !(durata > 0)) return errore('Inserisci rata e durata validi (&gt; 0).');
+  const n = Math.round(inMesi ? durata : durata * 12);
+  if (n < 1) return errore('La durata deve essere di almeno 1 mese.');
   const totale = rata * n;
 
   if (mode === 'netto') {
@@ -157,6 +160,13 @@ function calcola() {
 }
 
 ['taeg', 'netto', 'rata', 'anni'].forEach(id => $(id).addEventListener('input', calcola));
+$('unita').addEventListener('change', () => {
+  const v = parseFloat($('anni').value);
+  const mesi = $('unita').value === 'mesi';
+  if (v > 0) $('anni').value = mesi ? Math.round(v * 12) : +(v / 12).toFixed(2);
+  $('anni').step = mesi ? '1' : '0.5';
+  calcola();
+});
 $('tabNetto').addEventListener('click', () => setMode('netto'));
 $('tabTaeg').addEventListener('click', () => setMode('taeg'));
 setMode('netto');

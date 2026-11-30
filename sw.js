@@ -1,5 +1,5 @@
 // Service worker: cache-first, funziona offline. Cambia VERSION per forzare l'aggiornamento.
-const VERSION = 'prestito-v1';
+const VERSION = 'prestito-v2';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
