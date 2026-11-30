@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcolatore prestito: netto e TAEG</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d5fd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prestito">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#1c2430; --mute:#667085; --acc:#1d5fd1; --line:#e3e8ef; --warn:#b54708; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; color: var(--mute); font-size: .92rem; }
+  .tabs { display:flex; gap:6px; background:#e7ebf1; padding:4px; border-radius:12px; margin-bottom:16px; }
+  .tabs button { flex:1; border:0; background:transparent; padding:10px 8px; border-radius:9px; font-size:.95rem; color:var(--mute); cursor:pointer; font-family:inherit; }
+  .tabs button.on { background:#fff; color:var(--ink); font-weight:600; box-shadow:0 1px 3px #0001; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  label { display:block; font-size:.85rem; color:var(--mute); margin-bottom:4px; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field.hide { display:none; }
+  .inp { display:flex; align-items:center; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .inp:focus-within { border-color: var(--acc); box-shadow: 0 0 0 3px #1d5fd122; }
+  .inp input { flex:1; border:0; outline:0; background:transparent; padding:11px 12px; font-size:1.05rem; width:100%; min-width:0; }
+  .inp span { padding: 0 12px; color: var(--mute); }
+  .big { text-align:center; padding: 6px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .big small { color: var(--mute); display:block; margin-bottom: 4px; }
+  .big strong { font-size: 2rem; color: var(--acc); }
+  .row { display:flex; justify-content:space-between; padding: 7px 0; font-size:.95rem; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .row.hl b { color: var(--warn); }
+  .bar { height: 10px; border-radius: 6px; overflow: hidden; background: var(--line); display:flex; margin-top: 10px; }
+  .bar i { display:block; height:100%; }
+  .legend { display:flex; justify-content:space-between; font-size:.78rem; color:var(--mute); margin-top:6px; }
+  .note { font-size:.8rem; color:var(--mute); line-height:1.45; }
+  .err { color: #b42318; font-size:.9rem; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Calcolatore prestito</h1>
+  <p class="sub">Scegli cosa vuoi ricavare: il netto o il TAEG.</p>
+
+  <div class="tabs">
+    <button id="tabNetto" class="on" type="button">Calcola il netto</button>
+    <button id="tabTaeg" type="button">Calcola il TAEG</button>
+  </div>
+
+  <div class="card">
+    <div class="field" id="fTaeg">
+      <label for="taeg">TAEG (annuo)</label>
+      <div class="inp"><input id="taeg" type="number" inputmode="decimal" step="0.01" min="0" value="8.5"><span>%</span></div>
+    </div>
+    <div class="field" id="fNetto">
+      <label for="netto">Netto ricevuto</label>
+      <div class="inp"><input id="netto" type="number" inputmode="decimal" step="100" min="0" value="14000"><span>€</span></div>
+    </div>
+    <div class="field">
+      <label for="rata">Rata mensile</label>
+      <div class="inp"><input id="rata" type="number" inputmode="decimal" step="1" min="0" value="300"><span>€</span></div>
+    </div>
+    <div class="field">
+      <label for="anni">Durata</label>
+      <div class="inp"><input id="anni" type="number" inputmode="decimal" step="0.5" min="0.5" value="5"><span>anni</span></div>
+    </div>
+  </div>
+
+  <div class="card" id="out"></div>
+
+  <p class="note">
+    Metodo: il TAEG è il tasso effettivo annuo che rende uguale il netto ricevuto al valore attuale delle rate
+    (tasso mensile equivalente = (1+TAEG)<sup>1/12</sup> − 1). Nel calcolo inverso (netto → TAEG) il tasso viene
+    trovato per approssimazione numerica. La differenza tra totale rimborsato e netto è il costo complessivo
+    (interessi + spese + eventuali assicurazioni comprese nel TAEG). Stima indicativa: l'importo esatto dipende dal
+    piano di ammortamento della banca.
+  </p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const eur = n => n.toLocaleString('it-IT', { style:'currency', currency:'EUR' });
+const pct = (n, d = 2) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' %';
+let mode = 'netto';
+
+// valore attuale di n rate con tasso mensile i
+const pv = (rata, i, n) => i === 0 ? rata * n : rata * (1 - Math.pow(1 + i, -n)) / i;
+
+// trova il tasso mensile i tale che pv = netto (bisezione); richiede 0 < netto <= rata*n
+function trovaTassoMensile(netto, rata, n) {
+  if (netto >= rata * n) return 0;
+  let lo = 0, hi = 1;                       // fino a 100% mensile
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2;
+    if (pv(rata, mid, n) > netto) lo = mid; else hi = mid;   // pv decresce al crescere di i
+  }
+  return (lo + hi) / 2;
+}
+
+function setMode(m) {
+  mode = m;
+  $('tabNetto').classList.toggle('on', m === 'netto');
+  $('tabTaeg').classList.toggle('on', m === 'taeg');
+  $('fTaeg').classList.toggle('hide', m === 'taeg');
+  $('fNetto').classList.toggle('hide', m === 'netto');
+  calcola();
+}
+
+function risultato(titolo, valoreBig, netto, totale, n, extraRighe = '') {
+  const costo = totale - netto;
+  const pNetto = Math.max(0, Math.min(100, (netto / totale) * 100));
+  return `
+    <div class="big"><small>${titolo}</small><strong>${valoreBig}</strong></div>
+    ${extraRighe}
+    <div class="row"><span>Netto del prestito</span><b>${eur(netto)}</b></div>
+    <div class="row"><span>Numero rate</span><b>${n}</b></div>
+    <div class="row"><span>Totale da restituire</span><b>${eur(totale)}</b></div>
+    <div class="row hl"><span>Interessi e costi alla banca</span><b>${eur(costo)}</b></div>
+    <div class="row"><span>Costo in % sul netto</span><b>${pct(costo / netto * 100, 1)}</b></div>
+    <div class="bar"><i style="width:${pNetto}%;background:#1d5fd1"></i><i style="width:${100 - pNetto}%;background:#f79009"></i></div>
+    <div class="legend"><span>Capitale netto ${pNetto.toFixed(0)}%</span><span>Interessi/costi ${(100 - pNetto).toFixed(0)}%</span></div>`;
+}
+
+function calcola() {
+  const rata = parseFloat($('rata').value);
+  const anni = parseFloat($('anni').value);
+  const out = $('out');
+  const errore = msg => { out.innerHTML = `<div class="err">${msg}</div>`; };
+
+  if (!(rata > 0) || !(anni > 0)) return errore('Inserisci rata e durata validi (&gt; 0).');
+  const n = Math.round(anni * 12);
+  const totale = rata * n;
+
+  if (mode === 'netto') {
+    const taeg = parseFloat($('taeg').value) / 100;
+    if (!(taeg >= 0)) return errore('Inserisci un TAEG valido (≥ 0).');
+    const i = Math.pow(1 + taeg, 1 / 12) - 1;
+    const netto = pv(rata, i, n);
+    out.innerHTML = risultato('Netto del prestito', eur(netto), netto, totale, n);
+  } else {
+    const netto = parseFloat($('netto').value);
+    if (!(netto > 0)) return errore('Inserisci un netto ricevuto valido (&gt; 0).');
+    if (netto > totale) return errore('Il netto supera il totale delle rate: il TAEG risulterebbe negativo. Controlla i dati.');
+    const i = trovaTassoMensile(netto, rata, n);
+    const taeg = Math.pow(1 + i, 12) - 1;
+    const tanApprox = i * 12;
+    const extra = `<div class="row"><span>Tasso nominale annuo equivalente (mensile × 12)</span><b>${pct(tanApprox * 100)}</b></div>`;
+    out.innerHTML = risultato('TAEG stimato', pct(taeg * 100), netto, totale, n, extra);
+  }
+}
+
+['taeg', 'netto', 'rata', 'anni'].forEach(id => $(id).addEventListener('input', calcola));
+$('tabNetto').addEventListener('click', () => setMode('netto'));
+$('tabTaeg').addEventListener('click', () => setMode('taeg'));
+setMode('netto');
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
