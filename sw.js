@@ -1,5 +1,5 @@
 // Service worker: network-first (se online prende sempre la versione nuova), con cache come fallback offline.
-const VERSION = 'prestito-v3';
+const VERSION = 'prestito-v4';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

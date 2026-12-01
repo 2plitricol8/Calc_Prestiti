@@ -43,6 +43,7 @@
   .legend { display:flex; justify-content:space-between; font-size:.78rem; color:var(--mute); margin-top:6px; }
   .note { font-size:.8rem; color:var(--mute); line-height:1.45; }
   .err { color: #b42318; font-size:.9rem; text-align:center; }
+  #ver { position:fixed; right:8px; bottom:6px; font-size:.7rem; color:var(--mute); background:#ffffffcc; border:0; border-radius:6px; padding:3px 6px; font-family:inherit; opacity:.8; }
 </style>
 </head>
 <body>
@@ -84,6 +85,7 @@
     piano di ammortamento della banca.
   </p>
 </main>
+<button id="ver" type="button" title="Tocca per forzare l'aggiornamento"></button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -170,6 +172,17 @@ $('unita').addEventListener('change', () => {
 $('tabNetto').addEventListener('click', () => setMode('netto'));
 $('tabTaeg').addEventListener('click', () => setMode('taeg'));
 setMode('netto');
+
+// Versione app: aumentala a ogni modifica. Toccando l'etichetta si cancellano cache e service worker e si ricarica.
+const APP_VERSION = 'v1.3 (anni/mesi) · 30/11/2026';
+$('ver').textContent = APP_VERSION;
+$('ver').addEventListener('click', async () => {
+  try {
+    if ('serviceWorker' in navigator) (await navigator.serviceWorker.getRegistrations()).forEach(r => r.unregister());
+    if (window.caches) (await caches.keys()).forEach(k => caches.delete(k));
+  } catch (e) {}
+  location.reload();
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
