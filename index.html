@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calcolatore prestito: netto e TAEG</title>
+<title>Calcolatore prestiti: netto e TAEG</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1d5fd1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Prestito">
+<meta name="apple-mobile-web-app-title" content="Prestiti">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -43,12 +43,14 @@
   .legend { display:flex; justify-content:space-between; font-size:.78rem; color:var(--mute); margin-top:6px; }
   .note { font-size:.8rem; color:var(--mute); line-height:1.45; }
   .err { color: #b42318; font-size:.9rem; text-align:center; }
-  #ver { position:fixed; right:8px; bottom:6px; font-size:.7rem; color:var(--mute); background:#ffffffcc; border:0; border-radius:6px; padding:3px 6px; font-family:inherit; opacity:.8; }
+  .titolo { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin: 0 0 4px; }
+  .titolo h1 { margin:0; }
+  #ver { font-size:.72rem; color:var(--mute); background:#e7ebf1; border:0; border-radius:6px; padding:2px 7px; font-family:inherit; cursor:pointer; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Calcolatore prestito</h1>
+  <div class="titolo"><h1>Calcolatore prestiti</h1><button id="ver" type="button" title="Tocca per forzare l'aggiornamento"></button></div>
   <p class="sub">Scegli cosa vuoi ricavare: il netto o il TAEG.</p>
 
   <div class="tabs">
@@ -85,7 +87,6 @@
     piano di ammortamento della banca.
   </p>
 </main>
-<button id="ver" type="button" title="Tocca per forzare l'aggiornamento"></button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -174,7 +175,7 @@ $('tabTaeg').addEventListener('click', () => setMode('taeg'));
 setMode('netto');
 
 // Versione app: aumentala a ogni modifica. Toccando l'etichetta si cancellano cache e service worker e si ricarica.
-const APP_VERSION = 'v1.3 (anni/mesi) · 30/11/2026';
+const APP_VERSION = 'v1.4';
 $('ver').textContent = APP_VERSION;
 $('ver').addEventListener('click', async () => {
   try {

@@ -1,6 +1,6 @@
 {
-  "name": "Calcolatore prestito",
-  "short_name": "Prestito",
+  "name": "Calcolatore prestiti",
+  "short_name": "Prestiti",
   "description": "Calcola il netto o il TAEG di un prestito",
   "start_url": "./index.html",
   "scope": "./",
